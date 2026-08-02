@@ -42,7 +42,7 @@ class StreamLogger
             sprintf(
                 '[%s] %s: %s%s',
                 date(DATE_ATOM),
-                mb_strtoupper(mb_substr($level, 0, 1)),
+                strtoupper(substr($level, 0, 1)),
                 $message,
                 PHP_EOL,
             ),
