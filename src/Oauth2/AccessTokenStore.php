@@ -14,12 +14,10 @@ use League\OAuth2\Client\Token\AccessTokenInterface;
 use RuntimeException;
 use UnexpectedValueException;
 
-// todo: add (debug) logging
 class AccessTokenStore
 {
     private const EXPIRATION_BUFFER = 60;
-    // todo: add .json suffix
-    private const TOKEN_FILE_PATH = __DIR__ . '/../../var/accesstoken';
+    private const TOKEN_FILE_PATH = __DIR__ . '/../../var/accesstoken.json';
 
     private ?AccessTokenInterface $token = null;
 
