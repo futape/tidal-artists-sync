@@ -104,9 +104,6 @@ for ($playlistsRequestIterator = 1; $playlistsRequest !== null; $playlistsReques
 
 $logger->info(sprintf('Found %d artist playlists', count($artistPlaylists)));
 
-// todo: remove debug
-var_dump($artistPlaylists);
-
 $tracksRequest = $client->getUserCollectionTracksItemsRequest(
     [
         'sort' => ['-addedAt'],
@@ -226,9 +223,6 @@ file_put_contents(
     json_encode($run, JSON_THROW_ON_ERROR|JSON_PRETTY_PRINT),
 );
 
-// todo: remove debug
-var_dump($artistPlaylists);
-
 $logger->info('Adding tracks to artist playlists');
 
 foreach ($artistPlaylists as $artistPlaylistName => &$artistPlaylist) {
@@ -293,9 +287,6 @@ unset($artistPlaylist);
 $logger->info('Finished adding tracks to artist playlists');
 
 $logger->info('Removing orphaned tracks from artist playlists');
-
-// todo: remove debug
-var_dump($artistPlaylists);
 
 foreach ($artistPlaylists as $artistPlaylistName => $artistPlaylist) {
     if (count($artistPlaylist['removeTracks']) === $artistPlaylist['totalTracksCount']) {
