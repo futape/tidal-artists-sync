@@ -51,6 +51,11 @@ The project is under active development.
 
 The application runs fairly stable but still requires some polishing.
 
+## Todo
+
++ [ ] Add support for merging multiple artists into one artist playlist (useful if there are multiple Tidal artists for
+      a single artist)
+
 ## License
 
 MIT
