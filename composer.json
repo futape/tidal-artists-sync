@@ -1,0 +1,16 @@
+{
+    "name": "futape/tidal-artists-sync",
+    "description": "Create playlists for your favorite tracks' artists",
+    "type": "project",
+    "require": {
+        "php": "~8.4.0",
+        "ext-mbstring": "*",
+        "league/oauth2-client": "^2.9"
+    },
+    "license": "MIT",
+    "autoload": {
+        "psr-4": {
+            "Futape\\TidalArtistsSync\\": "src/"
+        }
+    }
+}

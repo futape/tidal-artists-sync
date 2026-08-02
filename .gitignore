@@ -1,0 +1,5 @@
+.env
+*.log
+var/*
+!var/.gitkeep
+vendor/
