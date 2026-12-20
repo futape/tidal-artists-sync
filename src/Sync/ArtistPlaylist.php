@@ -8,13 +8,13 @@ use JsonSerializable;
 
 class ArtistPlaylist implements JsonSerializable
 {
-    /** @var array<string, array{id: string, itemIds: array<string>}> */
+    /** @var array<string|int, array{id: string, itemIds: array<string>}> */
     private array $tracks = [];
 
-    /** @var array<string, true> */
+    /** @var array<string|int, string> */
     private array $tracksAdditionQueue = [];
 
-    /** @var array<string, true> */
+    /** @var array<string|int, string> */
     private array $tracksRemovalQueue = [];
 
     public function __construct(
@@ -22,6 +22,33 @@ class ArtistPlaylist implements JsonSerializable
         readonly public string $id,
         public int $totalTracksCount = 0,
     ) {
+    }
+
+    public static function fromArray(array $data): self
+    {
+        $playlist = new self(
+            $data['name'],
+            $data['id'],
+            $data['totalTracksCount'],
+        );
+
+        foreach ($data['tracks'] as $track) {
+            $playlist->addTrack($track['id'], null);
+
+            foreach ($track['itemIds'] as $itemId) {
+                $playlist->addTrack($track['id'], $itemId);
+            }
+        }
+
+        foreach ($data['tracksAdditionQueue'] as $trackId) {
+            $playlist->queueTrackForAddition($trackId);
+        }
+
+        foreach ($data['tracksRemovalQueue'] as $trackId) {
+            $playlist->queueTrackForRemoval($trackId);
+        }
+
+        return $playlist;
     }
 
     public function jsonSerialize(): array
@@ -38,7 +65,7 @@ class ArtistPlaylist implements JsonSerializable
 
     public function getTracks(): array
     {
-        return array_keys($this->tracks);
+        return array_values($this->tracks);
     }
 
     public function getTrack(string $trackId): ?array
@@ -65,12 +92,12 @@ class ArtistPlaylist implements JsonSerializable
 
     public function getTracksAdditionQueue(): array
     {
-        return array_keys($this->tracksAdditionQueue);
+        return array_values($this->tracksAdditionQueue);
     }
 
     public function queueTrackForAddition(string $trackId): void
     {
-        $this->tracksAdditionQueue[$trackId] = true;
+        $this->tracksAdditionQueue[$trackId] = $trackId;
     }
 
     public function unqueueTrackFromAddition(string $trackId): void
@@ -80,12 +107,12 @@ class ArtistPlaylist implements JsonSerializable
 
     public function getTracksRemovalQueue(): array
     {
-        return array_keys($this->tracksRemovalQueue);
+        return array_values($this->tracksRemovalQueue);
     }
 
     public function queueTrackForRemoval(string $trackId): void
     {
-        $this->tracksRemovalQueue[$trackId] = true;
+        $this->tracksRemovalQueue[$trackId] = $trackId;
     }
 
     public function unqueueTrackFromRemoval(string $trackId): void

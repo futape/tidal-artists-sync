@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 namespace Futape\TidalArtistsSync\Sync;
 
+use DateTimeImmutable;
+use Futape\TidalArtistsSync\FileReaderWriter;
 use Futape\TidalArtistsSync\StreamLogger;
 use Futape\TidalArtistsSync\TidalClient;
+use JsonException;
 
+// todo: as tidal has struggle when searching for playlists with special chars in their names, sanitize them
 class Sync
 {
     private const PLAYLIST_COMMENT = 'Created by TidalArtistsSync';
@@ -19,6 +23,7 @@ class Sync
         readonly private StreamLogger $logger,
         readonly private SyncContext $syncContext,
         readonly private string $locale,
+        readonly private FileReaderWriter $fileReaderWriter,
         readonly private ?string $dumpPath = null,
     ) {
         [, $this->country] = explode('-', $locale);
@@ -27,6 +32,16 @@ class Sync
     public function startSync(): void
     {
         $this->logger->info('Start syncing artist playlists');
+
+        $this->hydrateUserTracksCollectionMeta();
+
+        if ($this->dumpPath !== null && ($lastSync = $this->readDump($this->dumpPath)) !== null) {
+            if (!$this->checkTracksCollectionChanged($lastSync)) {
+                $this->logger->info('User\'s track collection did not change since last run. Stopping');
+
+                return;
+            }
+        }
 
         $this->hydrateUserPlaylists();
 
@@ -64,12 +79,46 @@ class Sync
         return sprintf(self::PLAYLIST_NAME_FORMAT, $artistName);
     }
 
+    private function readDump(string $path): ?SyncContext
+    {
+        if (($json = $this->fileReaderWriter->readFile($path)) === false) {
+            return null;
+        }
+
+        try {
+            $context = json_decode($json, true, flags: JSON_THROW_ON_ERROR);
+        } catch (JsonException) {
+            return null;
+        }
+
+        return SyncContext::fromArray($context);
+    }
+
     private function writeDump(string $path): void
     {
-        file_put_contents(
+        $this->fileReaderWriter->writeFile(
             $path,
             json_encode($this->syncContext, JSON_THROW_ON_ERROR|JSON_PRETTY_PRINT),
         );
+    }
+
+    private function hydrateUserTracksCollectionMeta(): void
+    {
+        $tracksCollectionRequest = $this->tidalClient->getUserCollectionTracksRequest(
+            [
+                'locale' => $this->locale,
+            ]
+        );
+        $tracksCollection = $this->tidalClient->getParsedResponse($tracksCollectionRequest);
+
+        $this->syncContext->lastModified = new DateTimeImmutable(
+            $tracksCollection['data']['attributes']['lastModifiedAt']
+        );
+    }
+
+    private function checkTracksCollectionChanged(SyncContext $lastSync): bool
+    {
+        return $this->syncContext->lastModified != $lastSync->lastModified;
     }
 
     private function hydrateUserPlaylists(): void
@@ -80,7 +129,7 @@ class Sync
                 'filter' => [
                     'owners.id' => 'me'
                 ],
-                'include' => ['items'],
+                'includeLinkage' => ['items'],
                 'countryCode' => $this->country,
             ]
         );
@@ -127,7 +176,7 @@ class Sync
     private function hydratePlaylistTracks(ArtistPlaylist $playlist, ?array $initialPlaylistTracks = null): void
     {
         $tracks = $initialPlaylistTracks;
-        $tracksRequest = $initialPlaylistTracks === null
+        $tracksRequest = $tracks === null
             ? $this->tidalClient->getPlaylistTracksRequest($playlist->id)
             : null;
         $tracksRequestIterator = 1;
@@ -364,7 +413,7 @@ class Sync
         }
 
         foreach ($addTracks as $trackId) {
-            // todo: do we get the item ID back from the addItemsToPlaylistRequest request?
+            // todo: do we get the item ID back from the addItemsToPlaylistRequest request? - yes, as data[].meta.itemId
             $playlist->addTrack($trackId, null);
             $playlist->totalTracksCount++;
         }
@@ -391,11 +440,15 @@ class Sync
         foreach ($playlist->getTracksRemovalQueue() as $trackId) {
             $playlist->unqueueTrackFromAddition($trackId);
 
-            if (count($itemIds = $playlist->getTrack($trackId)['itemIds'] ?? []) === 0) {
+            $itemIds = $playlist->getTrack($trackId)['itemIds'] ?? [];
+
+            if (count($itemIds) === 0) {
                 $this->logger->error("Unknown item ID for track #{$trackId} in artist playlist '{$playlist->name}'. Skipping");
 
                 continue;
             }
+
+            $this->logger->info("Queueing track #{$trackId} to be removed from artist playlist '{$playlist->name}'");
 
             array_push(
                 $removeTracks,
@@ -416,11 +469,11 @@ class Sync
             return;
         }
 
-        foreach (array_chunk($removeTracks, 50, true) as $removeTracksIterator => $removeTracks) {
+        foreach (array_chunk($removeTracks, 50) as $removeTracksIterator => $tracks) {
             $this->logger->info(
                 sprintf(
                     'Removing %d orphaned tracks from artist playlist \'%s\' (%d)',
-                    count($removeTracks),
+                    count($tracks),
                     $playlist->name,
                     $removeTracksIterator
                 )
@@ -428,8 +481,8 @@ class Sync
 
             $this->tidalClient->getParsedResponse(
                 $this->tidalClient->removeItemsFromPlaylistRequest(
-                    $playlist['id'],
-                    $removeTracks,
+                    $playlist->id,
+                    $tracks,
                 )
             );
         }

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Futape\TidalArtistsSync\FileReaderWriter;
 use Futape\TidalArtistsSync\StreamLogger;
 use Futape\TidalArtistsSync\Oauth2\AccessTokenStore;
 use Futape\TidalArtistsSync\Oauth2\TidalProviderFactory;
@@ -18,6 +19,7 @@ $sync = new Sync(
     $logger,
     new SyncContext(new DateTimeImmutable()),
     getenv('APP_LOCALE'),
+    new FileReaderWriter(),
     __DIR__ . '/../var/sync.json',
 );
 

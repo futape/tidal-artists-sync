@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Futape\TidalArtistsSync\Sync;
 
+use DateTimeImmutable;
 use DateTimeInterface;
 use JsonSerializable;
 
@@ -11,19 +12,31 @@ class SyncContext implements JsonSerializable
 {
     /** @var array<string, ArtistPlaylist> */
     private array $playlists = [];
+    public ?DateTimeInterface $lastModified = null;
 
     public function __construct(
-        readonly private DateTimeInterface $datetime,
+        readonly public DateTimeInterface $datetime,
     ) {
+    }
+
+    public static function fromArray(array $data): self
+    {
+        $context = new self(new DateTimeImmutable($data['datetime']));
+        $context->lastModified = new DateTimeImmutable($data['lastModified']);
+
+        foreach ($context['playlists'] as $playlist) {
+            $context->addPlaylist(ArtistPlaylist::fromArray($playlist));
+        }
+
+        return $context;
     }
 
     public function jsonSerialize(): array
     {
         return [
-            'datetime' => $this->datetime->format(DateTimeInterface::ISO8601_EXPANDED),
-            'playlists' => $this->playlists,
-            // todo: fetch GET userCollectionTracks/me and compare data.attributes.lastModifiedAt value with value that was stored from the last run. if it matches, nothing to do
-            //'userCollectionTracksLastModifiedAt' => '',
+            'datetime' => $this->datetime->format(DateTimeInterface::ATOM),
+            'lastModified' => $this->lastModified->format(DateTimeInterface::ATOM),
+            'playlists' => $this->getPlaylists(),
         ];
     }
 

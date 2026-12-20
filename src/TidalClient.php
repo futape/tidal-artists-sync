@@ -205,6 +205,25 @@ class TidalClient
      * @throws RuntimeException
      * @throws UnexpectedValueException
      */
+    public function getUserCollectionTracksRequest(
+        array $parameters = [],
+        ?string $endpoint = null,
+    ): RequestInterface {
+        return $this->createRequest(
+            'GET',
+            $endpoint ?? '/userCollectionTracks/me',
+            $parameters,
+        );
+    }
+
+    /**
+     * @throws GuzzleException
+     * @throws IdentityProviderException
+     * @throws InvalidArgumentException
+     * @throws JsonException
+     * @throws RuntimeException
+     * @throws UnexpectedValueException
+     */
     public function getUserCollectionTracksItemsRequest(
         array $parameters = [],
         ?string $endpoint = null,
@@ -360,6 +379,7 @@ class TidalClient
             $parameters,
             [
                 'body' => json_encode(
+                    // todo: add meta.onDuplicates=SKIP
                     [
                         'data' => array_map(fn($itemId) => ['type' => 'tracks', 'id' => $itemId], $itemIds)
                     ],

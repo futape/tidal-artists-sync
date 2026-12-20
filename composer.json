@@ -11,5 +11,9 @@
         "psr-4": {
             "Futape\\TidalArtistsSync\\": "src/"
         }
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^13.5",
+        "psr/http-message": "^2.0"
     }
 }
