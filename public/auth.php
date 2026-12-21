@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . "/../vendor/autoload.php";
 
+use Futape\TidalArtistsSync\FileReaderWriter;
 use Futape\TidalArtistsSync\Oauth2\AccessTokenStore;
 use Futape\TidalArtistsSync\Oauth2\TidalProviderFactory;
 use Futape\TidalArtistsSync\StreamLogger;
@@ -52,5 +53,5 @@ printf("Already expired?: %s\n", $token->hasExpired() ? 'expired' : 'not expired
 
 $stderr = fopen('php://stderr', 'w');
 
-(new AccessTokenStore($client, new StreamLogger($stderr, $stderr)))->setToken($token);
+(new AccessTokenStore($client, new StreamLogger($stderr, $stderr), new FileReaderWriter()))->setToken($token);
 fclose($stderr);

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Futape\TidalArtistsSync\Oauth2;
 
+use Futape\TidalArtistsSync\FileReaderWriter;
 use Futape\TidalArtistsSync\StreamLogger;
 use GuzzleHttp\Exception\GuzzleException;
 use InvalidArgumentException;
@@ -14,7 +15,6 @@ use League\OAuth2\Client\Token\AccessTokenInterface;
 use RuntimeException;
 use UnexpectedValueException;
 
-// todo: use FileReaderWriter in here
 class AccessTokenStore
 {
     private const EXPIRATION_BUFFER = 60;
@@ -25,6 +25,7 @@ class AccessTokenStore
     public function __construct(
         private readonly TidalProvider $provider,
         private readonly StreamLogger $logger,
+        private readonly FileReaderWriter $fileReaderWriter,
     ) {
     }
 
@@ -40,7 +41,7 @@ class AccessTokenStore
     {
         if ($this->token === null) {
             $this->token = new AccessToken(
-                json_decode(file_get_contents(self::TOKEN_FILE_PATH), true, flags: JSON_THROW_ON_ERROR)
+                json_decode($this->fileReaderWriter->readFile(self::TOKEN_FILE_PATH), true, flags: JSON_THROW_ON_ERROR)
             );
         }
 
@@ -82,7 +83,7 @@ class AccessTokenStore
     {
         $this->logger->debug('Setting access token');
 
-        file_put_contents(
+        $this->fileReaderWriter->writeFile(
             self::TOKEN_FILE_PATH,
             json_encode($token, flags: JSON_THROW_ON_ERROR)
         );

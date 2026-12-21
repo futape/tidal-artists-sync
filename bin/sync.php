@@ -14,12 +14,13 @@ require_once __DIR__ . "/../vendor/autoload.php";
 
 $logger = new StreamLogger(STDOUT, STDERR);
 $provider = (new TidalProviderFactory())->createProvider();
+$fileReaderWriter = new FileReaderWriter();
 $sync = new Sync(
-    new TidalClient($provider, new AccessTokenStore($provider, $logger), $logger),
+    new TidalClient($provider, new AccessTokenStore($provider, $logger, $fileReaderWriter), $logger),
     $logger,
     new SyncContext(new DateTimeImmutable()),
     getenv('APP_LOCALE'),
-    new FileReaderWriter(),
+    $fileReaderWriter,
     __DIR__ . '/../var/sync.json',
 );
 
