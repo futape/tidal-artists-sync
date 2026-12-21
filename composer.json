@@ -4,6 +4,7 @@
     "type": "project",
     "require": {
         "php": "~8.4.0",
+        "ext-intl": "*",
         "league/oauth2-client": "^2.9"
     },
     "license": "MIT",

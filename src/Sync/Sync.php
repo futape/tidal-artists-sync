@@ -10,12 +10,12 @@ use Futape\TidalArtistsSync\StreamLogger;
 use Futape\TidalArtistsSync\TidalClient;
 use JsonException;
 
-// todo: as tidal has struggle when searching for playlists with special chars in their names, sanitize them
 class Sync
 {
     private const PLAYLIST_COMMENT = 'Created by TidalArtistsSync';
     private const PLAYLIST_NAME_FORMAT = "\u{1F464} %s";
 
+    readonly private string $language;
     readonly private string $country;
 
     public function __construct(
@@ -26,7 +26,7 @@ class Sync
         readonly private FileReaderWriter $fileReaderWriter,
         readonly private ?string $dumpPath = null,
     ) {
-        [, $this->country] = explode('-', $locale);
+        [$this->language, $this->country] = explode('-', $locale);
     }
 
     public function startSync(): void
@@ -76,7 +76,12 @@ class Sync
 
     private function getPlaylistName(string $artistName): string
     {
-        return sprintf(self::PLAYLIST_NAME_FORMAT, $artistName);
+        $sanitizedArtistName = transliterator_transliterate("{$this->language}-ASCII; Latin-ASCII", $artistName);
+        if ($sanitizedArtistName === false) {
+            $sanitizedArtistName = $artistName;
+        }
+
+        return sprintf(self::PLAYLIST_NAME_FORMAT, $sanitizedArtistName);
     }
 
     private function readDump(string $path): ?SyncContext
