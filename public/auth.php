@@ -50,4 +50,7 @@ echo "Refresh Token: {$token->getRefreshToken()}\n";
 printf("Expires: %s\n", $token->getExpires() === null ? 'N/A' : date(DATE_ATOM, $token->getExpires()));
 printf("Already expired?: %s\n", $token->hasExpired() ? 'expired' : 'not expired');
 
-(new AccessTokenStore($client, new StreamLogger(STDERR, STDERR)))->setToken($token);
+$stderr = fopen('php://stderr', 'w');
+
+(new AccessTokenStore($client, new StreamLogger($stderr, $stderr)))->setToken($token);
+fclose($stderr);
