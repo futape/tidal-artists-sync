@@ -32,18 +32,21 @@ Allow the scopes `collection.read`, `playlists.read` and `playlists.write`.\
 Choose an OAuth redirect URL matching your setup and targeting the `/auth.php` endpoint.
 For example use `http://127.0.0.1:8080/auth.php` if you run the application on your local host on port 8080.
 
-Copy the `.env.dist` file to `.env` and add your app's client ID, client secret and the redirect URL you have entered.
+Copy the `.env.dist` file to `.env` and add your app's client ID, client secret and the redirect URL you have entered.\
+Edit `compose.yaml` and `crontab` as needed.
 
-Build and run the application as a container:
+Build and run the application using Docker Compose:
 
 ```shell
-docker buildx build -t tidal-artists-sync .
-docker container run -d -p 8080:80 --mount type=volume,target=/app/var,volume-nocopy --env-file .env --name tidal-artists-sync tidal-artists-sync
+# Ensure www-data user can write to var directory
+chown 33:33 var
+docker compose up
 ```
 
 Get an API access token by opening `http://127.0.0.1:8080/auth.php`, logging into Tidal and granting access.
 
-Then run the synchronization using `docker container exec tidal-artists-sync php bin/sync.php`.
+The sync is executed periodically according to the `crontab` file.\
+You can issue a sync manually using `docker compose exec cron php /app/bin/sync.php`.
 
 ## State of the Project
 
