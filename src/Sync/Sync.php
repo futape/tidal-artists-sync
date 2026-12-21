@@ -37,7 +37,7 @@ class Sync
 
         if ($this->dumpPath !== null && ($lastSync = $this->readDump($this->dumpPath)) !== null) {
             if (!$this->checkTracksCollectionChanged($lastSync)) {
-                $this->logger->info('User\'s track collection did not change since last run. Stopping');
+                $this->logger->info('User\'s track collection did not change since last sync. Stopping');
 
                 return;
             }
