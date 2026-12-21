@@ -20,8 +20,8 @@ RUN composer dump-autoload --optimize
 FROM php:8.4-cli-trixie AS cron
 
 RUN apt-get update && \
-    apt-get install -y libicu76 && \
-    docker-php-ext-install intl
+    apt-get install -y libicu-dev && \
+    docker-php-ext-install -j$(nproc) intl
 
 # Latest releases available at https://github.com/aptible/supercronic/releases
 ARG SUPERCRONIC_URL=https://github.com/aptible/supercronic/releases/download/v0.2.52/supercronic-linux-amd64
@@ -46,8 +46,8 @@ CMD []
 FROM php:8.4-apache-trixie AS web
 
 RUN apt-get update && \
-    apt-get install -y libicu76 && \
-    docker-php-ext-install intl
+    apt-get install -y libicu-dev && \
+    docker-php-ext-install -j$(nproc) intl
 
 ENV APACHE_DOCUMENT_ROOT=/app/public
 
