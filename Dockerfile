@@ -5,6 +5,7 @@ RUN apt-get update && \
 
 COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
 
+USER www-data
 WORKDIR /app
 
 COPY composer.json composer.lock .
@@ -28,6 +29,7 @@ RUN curl -fsSLO "$SUPERCRONIC_URL" && \
     chmod +x "$SUPERCRONIC" && \
     mv "$SUPERCRONIC" /usr/local/bin/supercronic
 
+USER www-data
 WORKDIR /app
 
 COPY --from=build --exclude=public /app .
@@ -44,6 +46,7 @@ RUN sed -ri -e 's!/var/www/html!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/sites-av
     sed -ri -e 's!/var/www/!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/apache2.conf /etc/apache2/conf-available/*.conf && \
     mv "${PHP_INI_DIR}/php.ini-production" "${PHP_INI_DIR}/php.ini"
 
+USER www-data
 WORKDIR /app
 
 COPY --from=build --exclude=bin /app .
