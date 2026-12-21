@@ -24,7 +24,7 @@ class SyncContext implements JsonSerializable
         $context = new self(new DateTimeImmutable($data['datetime']));
         $context->lastModified = new DateTimeImmutable($data['lastModified']);
 
-        foreach ($context['playlists'] as $playlist) {
+        foreach ($data['playlists'] as $playlist) {
             $context->addPlaylist(ArtistPlaylist::fromArray($playlist));
         }
 
