@@ -11,7 +11,7 @@ WORKDIR /app
 COPY composer.json composer.lock .
 COPY [v]endor vendor
 
-RUN composer install --no-dev --no-autoloader
+RUN composer install --no-dev --no-autoloader --ignore-platform-req=ext-intl
 
 COPY . .
 
