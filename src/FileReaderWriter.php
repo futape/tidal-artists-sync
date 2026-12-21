@@ -13,6 +13,6 @@ class FileReaderWriter
 
     public function writeFile(string $path, string $contents): bool
     {
-        return file_put_contents($path, $contents);
+        return file_put_contents($path, $contents) !== false;
     }
 }
