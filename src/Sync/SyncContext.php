@@ -12,7 +12,7 @@ class SyncContext implements JsonSerializable
 {
     /** @var array<string, ArtistPlaylist> */
     private array $playlists = [];
-    public ?DateTimeInterface $lastModified = null;
+    private ?DateTimeInterface $lastModified = null;
 
     public function __construct(
         readonly public DateTimeInterface $datetime,
@@ -22,7 +22,7 @@ class SyncContext implements JsonSerializable
     public static function fromArray(array $data): self
     {
         $context = new self(new DateTimeImmutable($data['datetime']));
-        $context->lastModified = new DateTimeImmutable($data['lastModified']);
+        $context->setLastModified(new DateTimeImmutable($data['lastModified']));
 
         foreach ($data['playlists'] as $playlist) {
             $context->addPlaylist(ArtistPlaylist::fromArray($playlist));
@@ -35,9 +35,21 @@ class SyncContext implements JsonSerializable
     {
         return [
             'datetime' => $this->datetime->format(DateTimeInterface::ATOM),
-            'lastModified' => $this->lastModified->format(DateTimeInterface::ATOM),
+            'lastModified' => $this->getLastModified()?->format(DateTimeInterface::ATOM),
             'playlists' => $this->getPlaylists(),
         ];
+    }
+
+    public function setLastModified(?DateTimeInterface $lastModified): void
+    {
+        $this->lastModified = $lastModified !== null
+            ? new DateTimeImmutable($lastModified->format(DateTimeInterface::ATOM))
+            : null;
+    }
+
+    public function getLastModified(): ?DateTimeInterface
+    {
+        return $this->lastModified;
     }
 
     /**

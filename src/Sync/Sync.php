@@ -116,14 +116,14 @@ class Sync
         );
         $tracksCollection = $this->tidalClient->getParsedResponse($tracksCollectionRequest);
 
-        $this->syncContext->lastModified = new DateTimeImmutable(
-            $tracksCollection['data']['attributes']['lastModifiedAt']
+        $this->syncContext->setLastModified(
+            new DateTimeImmutable($tracksCollection['data']['attributes']['lastModifiedAt'])
         );
     }
 
     private function checkTracksCollectionChanged(SyncContext $lastSync): bool
     {
-        return $this->syncContext->lastModified != $lastSync->lastModified;
+        return $this->syncContext->getLastModified() != $lastSync->getLastModified();
     }
 
     private function hydrateUserPlaylists(): void
