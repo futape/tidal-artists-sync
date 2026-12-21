@@ -1,0 +1,31 @@
+name: tidal-artists-sync
+
+services:
+  cron:
+    build:
+      context: .
+      target: cron
+    restart: unless-stopped
+    volumes:
+      - ./var:/app/var
+      - ./crontab:/app/crontab:ro
+    logging:
+      driver: local
+    env_file: .env
+    environment:
+      TZ: Europe/Berlin
+    command: [/app/crontab]
+
+  web:
+    build:
+      context: .
+      target: web
+    restart: unless-stopped
+    volumes:
+      - ./var:/app/var
+      - ./crontab:/app/crontab:ro
+    logging:
+      driver: local
+    env_file: .env
+    ports:
+      - 8080:80

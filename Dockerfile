@@ -1,21 +1,51 @@
-FROM php:8.4-apache
+FROM php:8.4-cli-trixie AS build
 
-ENV APACHE_DOCUMENT_ROOT=/app/public
+RUN apt-get update && \
+    apt-get install -y unzip
 
-RUN sed -ri -e 's!/var/www/html!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/sites-available/*.conf && \
-    sed -ri -e 's!/var/www/!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/apache2.conf /etc/apache2/conf-available/*.conf && \
-    mv "${PHP_INI_DIR}/php.ini-production" "${PHP_INI_DIR}/php.ini" && \
-    mkdir -p /app/var
+COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
 
 WORKDIR /app
 
 COPY composer.json composer.lock .
 COPY [v]endor vendor
 
-RUN --mount=type=bind,from=composer:2,source=/usr/bin/composer,target=/usr/local/bin/composer \
-    composer install --no-dev --no-autoloader
+RUN composer install --no-dev --no-autoloader
 
 COPY . .
 
-RUN --mount=type=bind,from=composer:2,source=/usr/bin/composer,target=/usr/local/bin/composer \
-    composer dump-autoload --optimize
+RUN composer dump-autoload --optimize
+
+FROM php:8.4-cli-trixie AS cron
+
+# Latest releases available at https://github.com/aptible/supercronic/releases
+ARG SUPERCRONIC_URL=https://github.com/aptible/supercronic/releases/download/v0.2.52/supercronic-linux-amd64
+ARG SUPERCRONIC_SHA1SUM=ceb24d8f00dd413eae87e7ff0b3b10d065acbf98
+ARG SUPERCRONIC=supercronic-linux-amd64
+
+RUN curl -fsSLO "$SUPERCRONIC_URL" && \
+    echo "${SUPERCRONIC_SHA1SUM}  ${SUPERCRONIC}" | sha1sum -c - && \
+    chmod +x "$SUPERCRONIC" && \
+    mv "$SUPERCRONIC" /usr/local/bin/supercronic
+
+WORKDIR /app
+
+COPY --from=build --exclude=public /app .
+
+ENTRYPOINT ["supercronic"]
+
+CMD []
+
+FROM php:8.4-apache-trixie AS web
+
+ENV APACHE_DOCUMENT_ROOT=/app/public
+
+RUN sed -ri -e 's!/var/www/html!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/sites-available/*.conf && \
+    sed -ri -e 's!/var/www/!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/apache2.conf /etc/apache2/conf-available/*.conf && \
+    mv "${PHP_INI_DIR}/php.ini-production" "${PHP_INI_DIR}/php.ini"
+
+WORKDIR /app
+
+COPY --from=build --exclude=bin /app .
+
+RUN mkdir -p /app/var
